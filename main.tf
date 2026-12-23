@@ -25,7 +25,7 @@ module "instance" {
   firewall_udp_ports = local.firewall_udp_ports
 }
 
-# Backup runs when instance id/ip changes; on-demand: terraform apply -replace="module.backup.null_resource.backup_xui"
+# Backup runs when instance id/ip changes; on-demand: see "Manual backup" in README.md
 module "backup" {
   source         = "./modules/backup"
   instance_id    = module.instance.instance_id

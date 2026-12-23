@@ -20,34 +20,47 @@ if (-not $PRIVATE_KEY_PATH -or -not $USER -or -not $INSTANCE_IP -or -not $BACKUP
   exit 1
 }
 
-$backupDir = $BACKUP_PATH
-if (-not (Test-Path $backupDir)) {
-  New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
-}
-
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$year = Get-Date -Format "yyyy"
-$yearDir = Join-Path $backupDir $year
-$remoteXui = "/home/$USER/x-ui"
-$currentPath = Join-Path $backupDir "current"
+$yearDir = Join-Path $BACKUP_PATH (Get-Date -Format "yyyy")
+$dated = Join-Path $yearDir "xui.backup.$timestamp"
+$incoming = Join-Path $BACKUP_PATH "incoming.$timestamp"
+$currentPath = Join-Path $BACKUP_PATH "current"
+$remoteScript = "/tmp/xui-snapshot.$timestamp.$PID.sh"
 $sshCommon = Get-SshCommonOptions -PrivateKeyPath $PRIVATE_KEY_PATH
 $sshTarget = "$USER@${INSTANCE_IP}"
 
-Write-Host "Backup directory: $backupDir"
-Write-Host "Starting 3x-ui backup at $timestamp"
-
 New-Item -ItemType Directory -Force -Path $yearDir | Out-Null
+Write-Host "Starting 3x-ui backup at $timestamp into $BACKUP_PATH"
 
-Invoke-OpenSshRemote -SshArguments ($sshCommon + @($sshTarget, "test -d $remoteXui"))
+Invoke-OpenSshScp -ScpArguments ($sshCommon + @((Join-Path $scriptDir "snapshot.sh"), "${sshTarget}:$remoteScript"))
 
-if (Test-Path $currentPath) { Remove-Item -Recurse -Force $currentPath }
-Invoke-OpenSshScp -ScpArguments ($sshCommon + @("-r", "${sshTarget}:${remoteXui}/", "${backupDir}/current/"))
+# stderr lines arrive as ErrorRecord, stdout as string.
+$result = Invoke-OpenSshRemote -SshArguments ($sshCommon + @($sshTarget, "bash $remoteScript")) |
+  Where-Object { $_ -is [string] } | Select-Object -Last 1
+if ($result -eq "NO_XUI") {
+  Write-Host "No 3x-ui data on the instance; nothing to back up"
+  exit 0
+}
+if ($result -notmatch "^/\S+ [0-9a-f]{64}$") { throw "Snapshot failed on the instance; previous backup left as is" }
+$remoteDir, $expected = $result -split " "
 
-if (-not (Test-Path $currentPath)) {
-  Write-Error "Backup failed: $currentPath was not created"
-  exit 1
+Invoke-OpenSshScp -ScpArguments ($sshCommon + @("-r", "${sshTarget}:$remoteDir", $incoming))
+Invoke-OpenSshRemote -SshArguments ($sshCommon + @($sshTarget, "rm -rf '$remoteDir' $remoteScript"))
+
+$db = Join-Path $incoming "db/x-ui.db"
+$actual = ""
+if (Test-Path $db) {
+  # Not Get-FileHash: Windows PowerShell started from pwsh cannot find it.
+  $bytes = [IO.File]::ReadAllBytes((Resolve-Path $db).ProviderPath)
+  $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace("-", "")
+}
+if ($actual -ne $expected) {
+  if (Test-Path $incoming) { Remove-Item -Recurse -Force $incoming }
+  throw "Downloaded backup does not match the server; previous backup left as is"
 }
 
-Copy-Item -Path $currentPath -Destination (Join-Path $yearDir "xui.backup.$timestamp") -Recurse
-Write-Host "3x-ui backup saved to $yearDir/xui.backup.$timestamp"
-Write-Host "Backup completed"
+Copy-Item -Path $incoming -Destination $dated -Recurse
+if (Test-Path $currentPath) { Remove-Item -Recurse -Force $currentPath }
+Move-Item -Path $incoming -Destination $currentPath
+Write-Host "Backup verified: $dated"

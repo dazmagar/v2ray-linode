@@ -31,10 +31,21 @@ $remoteXui = "/home/$USER/x-ui"
 $sshCommon = Get-SshCommonOptions -PrivateKeyPath $PRIVATE_KEY_PATH
 $sshTarget = "$USER@${INSTANCE_IP}"
 
+# stderr lines arrive as ErrorRecord, stdout as string.
+$state = Invoke-OpenSshRemote -SshArguments ($sshCommon + @($sshTarget, "if [ -e $remoteXui/db/x-ui.db ]; then echo present; else echo absent; fi")) |
+  Where-Object { $_ -is [string] } | Select-Object -Last 1
+if ($state -eq "present") {
+  Write-Host "The instance already has a 3x-ui database; skipping restore"
+  exit 0
+}
+if ($state -ne "absent") { throw "Unexpected answer from the instance: $state" }
+
 Write-Host "Restoring 3x-ui backup from $currentPath to ${sshTarget}:${remoteXui}"
 
 Invoke-OpenSshRemote -SshArguments ($sshCommon + @($sshTarget, "mkdir -p $remoteXui; sudo chown -R $USER`:$USER $remoteXui"))
-Invoke-OpenSshScp -ScpArguments ($sshCommon + @("-r", "$currentPath\*", "${sshTarget}:${remoteXui}/"))
+# Explicit paths: not every scp.exe expands a wildcard.
+$items = @(Get-ChildItem $currentPath | ForEach-Object { $_.FullName })
+Invoke-OpenSshScp -ScpArguments ($sshCommon + @("-r") + $items + @("${sshTarget}:${remoteXui}/"))
 
 $dbPath = Join-Path $currentPath "db\x-ui.db"
 if (Test-Path $dbPath) {

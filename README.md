@@ -168,9 +168,10 @@ If a PowerShell provisioner step fails, `terraform apply` stops with an error.
 - A normal **`terraform apply`** (without recreating the instance) does **not** wipe panel configs: data lives on the VM disk in `/home/<user>/x-ui/`.
 - **Manual backup:**
   ```powershell
-  terraform apply -replace="module.backup.null_resource.backup_xui"
+  terraform apply -replace="module.backup.null_resource.backup_xui" -target="module.backup.null_resource.backup_xui"
   ```
-- **Restore:** if `backup_path/current/` exists and is not empty when you run `terraform apply` (e.g. after redeploy), the provisioner restores it before starting 3x-ui.
+  Takes a consistent copy of the live database and checks its hash; success is the line `Backup verified`. `-target` keeps other pending changes out of the run.
+- **Restore:** if `backup_path/current/` exists and is not empty when you run `terraform apply` (e.g. after redeploy), the provisioner restores it before starting 3x-ui. An instance that already has a 3x-ui database is never overwritten.
 
 ## Troubleshooting
 
