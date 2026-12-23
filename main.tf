@@ -36,17 +36,16 @@ module "backup" {
 }
 
 module "provisioner" {
-  depends_on            = [module.instance.vpn_instance, module.backup]
-  source                = "./modules/provisioner"
-  instance_ip           = module.instance.instance_ip
-  user                  = var.user
-  privatekeypath        = var.privatekeypath
-  backup_path           = var.backup_path
-  v2ray_host            = var.v2ray_host
-  panel_port            = var.panel_port
-  panel_base_path       = var.panel_base_path
-  enable_caddy_tls      = var.enable_caddy_tls
-  panel_host            = var.panel_host
-  cron_restart_schedule = var.cron_restart_schedule
-  xui_image             = var.xui_image
+  depends_on       = [module.instance.vpn_instance, module.backup]
+  source           = "./modules/provisioner"
+  instance_ip      = module.instance.instance_ip
+  user             = var.user
+  privatekeypath   = var.privatekeypath
+  backup_path      = var.backup_path
+  v2ray_host       = var.v2ray_host
+  panel_port       = var.panel_port
+  panel_base_path  = var.panel_base_path
+  enable_caddy_tls = var.enable_caddy_tls
+  panel_host       = var.panel_host
+  xui_image        = var.xui_image
 }

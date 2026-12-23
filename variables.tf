@@ -80,11 +80,6 @@ variable "instance_type" {
   description = "Linode plan type (e.g. g6-nanode-1)"
 }
 
-variable "cron_restart_schedule" {
-  type        = string
-  description = "Cron line for 3x-ui container restart"
-}
-
 variable "xui_image" {
   type        = string
   description = "Pinned 3x-ui Docker image (tag, not latest)"

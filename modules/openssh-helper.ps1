@@ -54,6 +54,9 @@ function Invoke-OpenSshCommand {
     [int]$DelaySeconds = 10
   )
 
+  # Windows PowerShell 5.1 turns redirected ssh stderr into a terminating error under Stop.
+  $ErrorActionPreference = "Continue"
+
   for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
     $output = & $Executable @Arguments 2>&1
     $exitCode = $LASTEXITCODE
@@ -85,6 +88,9 @@ function Wait-SshHostReady {
     [int]$MaxWaitSeconds = 300,
     [int]$PollSeconds = 10
   )
+
+  # Windows PowerShell 5.1 turns redirected ssh stderr into a terminating error under Stop.
+  $ErrorActionPreference = "Continue"
 
   $sshPath = Get-OpenSshPath -Name "ssh"
   $sshCommon = Get-SshCommonOptions -PrivateKeyPath $PrivateKeyPath
