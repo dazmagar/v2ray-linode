@@ -21,7 +21,7 @@ Based on the official **3x-ui** project: https://github.com/MHSanaei/3x-ui
 
 ## Client applications
 
-- **Android (NekoBox)**: https://github.com/MatsuriDayo/NekoBoxForAndroid/releases
+- **Android (v2rayNG)**: https://github.com/2dust/v2rayNG/releases
 - **Windows (v2rayN)**: https://github.com/2dust/v2rayN/releases
 - **iOS (V2Box - V2ray Client)**: https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690
 
