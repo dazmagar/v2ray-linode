@@ -24,3 +24,5 @@ clients/android/*
 clients/windows/*
 keys/*
 modules/backup/xui_backup/*
+
+CLAUDE.local.md

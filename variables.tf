@@ -1,3 +1,14 @@
+variable "server" {
+  type        = string
+  description = "Name of the Terraform workspace these settings belong to; stops one server's settings from being applied to another"
+  default     = "default"
+
+  validation {
+    condition     = var.server == terraform.workspace
+    error_message = "These settings are for workspace \"${var.server}\", but the selected workspace is \"${terraform.workspace}\"."
+  }
+}
+
 variable "linode_token" {
   type        = string
   description = "Linode Personal Access Token (API v4). Leave null and set env LINODE_TOKEN instead."

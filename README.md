@@ -23,11 +23,18 @@ Based on the official **3x-ui** project: https://github.com/MHSanaei/3x-ui
 
 - **Android (v2rayNG)**: https://github.com/2dust/v2rayNG/releases
 - **Windows (v2rayN)**: https://github.com/2dust/v2rayN/releases
-- **iOS (V2Box - V2ray Client)**: https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690
+- **iOS (v2RayTun)**: the only iOS client confirmed to work here (2.4.7, VLESS XHTTP Reality). **It has been removed from the App Store**, so it is an option only where it is already installed. Similarly named apps in the store come from other developers.
+
+Other iOS clients have not been properly tested with this setup. Candidates:
+
+- **V2Box**: https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690 (not in the Russian App Store)
+- **OneXray**: https://apps.apple.com/ru/app/onexray/id6745748773 (in the Russian App Store; one attempt did not connect, cause unknown)
+
+Clients need VLESS with Reality; for the XHTTP inbound they also need XHTTP support. Keep the `chrome` fingerprint that the panel puts in the link: recent Xray servers reject some others, such as `ios`.
 
 ## Prerequisites
 
-- Terraform >= 1.0
+- Terraform >= 1.9
 - Linode account with billing enabled
 - **Personal Access Token** (API v4) - see below
 - SSH key pair for instance access
@@ -172,6 +179,21 @@ If a PowerShell provisioner step fails, `terraform apply` stops with an error.
   ```
   Takes a consistent copy of the live database and checks its hash; success is the line `Backup verified`. `-target` keeps other pending changes out of the run.
 - **Restore:** if `backup_path/current/` exists and is not empty when you run `terraform apply` (e.g. after redeploy), the provisioner restores it before starting 3x-ui. An instance that already has a 3x-ui database is never overwritten.
+
+## Several servers from one checkout
+
+The quick start above manages one server. For more, give each one a Terraform workspace, a settings file and a backup directory with the same name:
+
+1. Move `linode_token`, `user`, `publickeypath` and `privatekeypath` to `common.auto.tfvars`, and delete `terraform.tfvars`.
+2. Put the rest in `servers/<name>.tfvars`, with `server = "<name>"`, a unique `instance_label` and its own `backup_path`.
+3. Create the workspace and apply:
+
+   ```powershell
+   terraform workspace new <name>
+   terraform apply -var-file="servers/<name>.tfvars"
+   ```
+
+Settings applied in the wrong workspace are refused. Add the same `-var-file` to the backup and destroy commands.
 
 ## Troubleshooting
 
